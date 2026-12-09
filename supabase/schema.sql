@@ -41,3 +41,21 @@ create policy "Anyone can read the menu"
   for select
   to anon, authenticated
   using (true);
+
+-- 5. The change notice: a Database Webhook (https://supabase.com/docs/guides/database/webhooks).
+--    After a price changes, Supabase POSTs the row (record and old_record) to the n8n workflow
+--    "הודעה על שינוי מחיר בתפריט", which emails the owner the dish, the old price and the new price.
+--    Needs Database Webhooks turned on once in the dashboard (the supabase_functions schema).
+--    Dropped and created again, so running this file twice gives the same single trigger.
+drop trigger if exists menu_items_price_changed on public.menu_items;
+create trigger menu_items_price_changed
+  after update on public.menu_items
+  for each row
+  when (old.price is distinct from new.price)
+  execute function supabase_functions.http_request(
+    'https://guy1023.app.n8n.cloud/webhook/focus-sabich-price-changed',
+    'POST',
+    '{"Content-Type":"application/json"}',
+    '{}',
+    '5000'
+  );
