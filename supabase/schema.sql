@@ -13,6 +13,12 @@ create table if not exists public.menu_items (
   sort_order  integer not null default 0       -- the order inside the category
 );
 
+-- 1b. The price rule: every dish costs more than 0. The database itself refuses a price of 0
+--     or less, whoever writes it (the site, Michal's form in n8n or the SQL Editor).
+--     Dropped and added again, so running this file twice gives the same single rule.
+alter table public.menu_items drop constraint if exists menu_items_price_positive;
+alter table public.menu_items add constraint menu_items_price_positive check (price > 0);
+
 -- 2. Row Level Security: with RLS on, nobody reaches a row unless a policy allows it.
 alter table public.menu_items enable row level security;
 
